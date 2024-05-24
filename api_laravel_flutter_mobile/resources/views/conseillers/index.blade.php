@@ -1,19 +1,24 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Etudiant') }}
+            {{ __('Conseillers Management') }}
         </h2>
     </x-slot>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap JS with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg">
-                <div class="p-6 sm:px-20 bg-white border-b border-gray-200">
+                <div class="p-6 bg-white border-b border-gray-200">
                     <div class="text-2xl">
                         Liste des Conseillers
                     </div>
                     <div class="flex justify-between items-center mb-6 mt-4">
-                        <a href="{{ route('conseiller.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                        <a href="{{ route('conseillers.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
                             Ajouter un conseiller
                         </a>
                         <div id="alertsContainer">
@@ -51,8 +56,8 @@
                             </button>
                         </div>
                     </div>
-                    <div class="mt-6">
-                        <table id="conseillersTable" class="min-w-full divide-y divide-gray-200">
+                    <div class="mt-6 overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200" id="conseillersTable">
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -76,12 +81,12 @@
                                 @foreach($conseillers as $conseiller)
                                 <tr>
                                     <td class="px-6 py-4 whitespace-nowrap name">{{ $conseiller->name }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap bio">@if($conseiller->conseiller){{ Str::limit($conseiller->conseiller->bio_data ?? '', 20) }}@else No Bio @endif</td>
+                                    <td class="px-6 py-4 whitespace-nowrap bio">{{ Str::limit($conseiller->conseiller->bio_data ?? 'No Bio', 20) }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap email">{{ $conseiller->email }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap status">@if($conseiller->conseiller){{ $conseiller->conseiller->status }}@else No Statut @endif</td>
+                                    <td class="px-6 py-4 whitespace-nowrap status">{{ $conseiller->conseiller->status ?? 'No Status' }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-left text-sm font-medium">
-                                        <a href="#" class="text-indigo-600 hover:text-indigo-900 mr-3" onclick="openEditModal({{ $conseiller }})">Modifier</a>
-                                        <form action="{{ route('conseiller.destroy', $conseiller->id) }}" method="POST" class="inline">
+                                        <a href="javascript:void(0);" class="text-indigo-600 hover:text-indigo-900 mr-3" onclick="openEditModal({{ $conseiller }})">Modifier</a>
+                                        <form action="{{ route('conseillers.destroy', $conseiller->id) }}" method="POST" class="inline">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-red-600 hover:text-red-900 text-sm" onclick="return confirm('Voulez-vous vraiment supprimer ce conseiller ?')">Supprimer</button>
@@ -107,8 +112,8 @@
         <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
             <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                 <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">Modifier les informations du conseiller</h3>
-                <form id="editCounselorForm" action="{{ route('conseiller.update', 'COUNSELOR_ID') }}" method="POST" enctype="multipart/form-data">
-                                        @csrf
+                <form id="editConseillerForm" action="{{ route('conseillers.update', 'COUNSELOR_ID') }}" method="POST" enctype="multipart/form-data">
+                    @csrf
                     @method('PUT')
                     <div class="mb-4">
                         <label for="counselorName" class="block text-sm font-medium text-gray-700">Nom</label>
@@ -121,6 +126,14 @@
                     <div class="mb-4">
                         <label for="counselorPassword" class="block text-sm font-medium text-gray-700">Mot de passe</label>
                         <input type="password" id="counselorPassword" name="password" class="mt-1 focus:ring-indigo-500 focus:border-indigo-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md">
+                    </div>
+                    <div class="mb-4">
+                        <label for="counselorPasswordConfirmation" class="block text-sm font-medium text-gray-700">Confirmer le mot de passe</label>
+                        <input type="password" id="counselorPasswordConfirmation" name="password_confirmation" class="mt-1 focus:ring-indigo-500 focus:border-indigo-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md">
+                    </div>
+                    <div class="mb-4">
+                        <label for="counselorBio" class="block text-sm font-medium text-gray-700">Bio</label>
+                        <textarea id="counselorBio" name="bio" class="mt-1 focus:ring-indigo-500 focus:border-indigo-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md"></textarea>
                     </div>
                 </form>
             </div>
@@ -136,14 +149,29 @@
     function openEditModal(conseiller) {
         document.getElementById('counselorName').value = conseiller.name;
         document.getElementById('counselorEmail').value = conseiller.email;
-        const form = document.getElementById('editCounselorForm');
+        document.getElementById('counselorPassword').value = '';
+        document.getElementById('counselorPasswordConfirmation').value = '';
+        document.getElementById('counselorBio').value = conseiller.conseiller.bio_data ?? '';
+        const form = document.getElementById('editConseillerForm');
         form.action = form.action.replace('COUNSELOR_ID', conseiller.id);
-                document.getElementById('editModal').classList.remove('hidden');
+        document.getElementById('editModal').classList.remove('hidden');
     }
 
+    function submitForm() {
+        const password = document.getElementById('counselorPassword').value;
+        const passwordConfirmation = document.getElementById('counselorPasswordConfirmation').value;
 
+        if (password !== '' && password !== passwordConfirmation) {
+            alert('Les mots de passe ne correspondent pas.');
+            return;
+        }
 
+        document.getElementById('editConseillerForm').submit();
+    }
 
+    function closeModal() {
+        document.getElementById('editModal').classList.add('hidden');
+    }
 
     document.getElementById('searchInput').addEventListener('input', function() {
         const searchValue = this.value.toLowerCase();
@@ -162,12 +190,4 @@
             }
         });
     });
-
-    function submitForm() {
-        document.getElementById('editCounselorForm').submit();
-    }
-
-    function closeModal() {
-        document.getElementById('editModal').classList.add('hidden');
-    }
 </script>

@@ -236,7 +236,7 @@ class UserController extends Controller
          // Récupérer tous les utilisateurs de type étudiant avec leurs informations d'étudiant
          $conseillers = User::with('conseiller')->where('type', 'conseiller')->get();
        
-         return view('conseillers.conseiller')->with(['conseillers' => $conseillers]);
+         return view('conseillers.index')->with(['conseillers' => $conseillers]);
       }
 
  /**
@@ -259,6 +259,19 @@ class UserController extends Controller
         return response()->json([
             'success'=>'The Favorite List is updated',
         ], 200);
+    }
+
+    protected $fillable = [
+        'name', 'email', 'password', 'type',
+    ];
+
+    protected $hidden = [
+        'password', 'remember_token',
+    ];
+
+    public function conseiller()
+    {
+        return $this->hasOne(Conseiller::class, 'cons_id');
     }
 
 

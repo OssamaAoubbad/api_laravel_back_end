@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Ajouter Coneiller') }}
+            {{ __('Ajouter Conseiller') }}
         </h2>
     </x-slot>
 
@@ -31,7 +31,7 @@
                     @endif
     
                     <!-- Form to add a new counselor -->
-                    <form method="POST" action="{{ route('conseiller.store') }}" class="space-y-6">
+                    <form method="POST" action="{{ route('conseillers.store') }}" class="space-y-6">
                         @csrf
     
                         <!-- Name field -->
@@ -65,6 +65,14 @@
                                 <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                             </div>
                         </div>
+
+                        <!-- Bio Data field -->
+                        <div>
+                            <label for="bio" class="block text-sm font-medium text-gray-700">Bio</label>
+                            <div class="mt-1">
+                                <textarea id="bio" name="bio" required class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"></textarea>
+                            </div>
+                        </div>
     
                         <!-- Submit button -->
                         <div class="flex items-center justify-end">
@@ -77,7 +85,4 @@
             </div>
         </div>
     </div>
-    
-    
-    
 </x-app-layout>

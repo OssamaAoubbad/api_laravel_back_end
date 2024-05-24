@@ -111,7 +111,7 @@ class EventController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function update(Request $request, $id)
+    public function update(Request $request)
 {
     $request->validate([
         'title' => 'required|string|max:255',
@@ -124,10 +124,10 @@ class EventController extends Controller
         'image' => 'nullable|image|max:2048',
     ]);
 
-    $event = Event::findOrFail($id);
+    $event = Event::findOrFail($request->id);
     $event->update($request->all());
 
-    return redirect()->route('event', $id)->with('success', 'Event updated successfully!');
+    return redirect()->route('event', $request->id)->with('success', 'Event updated successfully!');
 }
 
     /**

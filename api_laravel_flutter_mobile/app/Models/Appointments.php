@@ -16,7 +16,6 @@ class Appointments extends Model
         'day',
         'time',
         'status',
-
     ];
     public function etudiant()
     {

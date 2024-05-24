@@ -14,7 +14,6 @@ class Etudiant extends Model
         'bio_data',
         'status',
        'fav',
-
     ];
 
 
