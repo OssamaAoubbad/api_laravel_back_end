@@ -6,128 +6,148 @@ use App\Models\User;
 use App\Models\Etudiant;
 use App\Models\Conseiller;
 use App\Models\Appointments;
-
-
-
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-
-
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
         $user = Auth::user();
-        $details = $user->etudiant;
+        $details = null;
+        $conseillerData = null;
+        $appointments = null;
 
-        $conseillers = User::where('type', 'conseiller')->get();
-        $conseillerData = Conseiller::all();
+        if ($user->type === 'etudiant') {
+            $details = $user->etudiant;
 
-        $date = now()->format('n/j/Y');
-        $appointment = Appointments::where('date', $date)->first();
+            // Fetch all conseillers
+            $conseillers = User::where('type', 'conseiller')->get();
+            $conseillerData = Conseiller::all();
 
-        // Collect etudiant data and all conseiller details
-        foreach ($conseillerData as $data) {
-            foreach ($conseillers as $info) {
-                if ($data['cons_id'] == $info['id']) {
-                    $data['conseiller_name'] = $info['name'];
-                    $data['conseiller_profile'] = $info['profile_photo_url'];
-                    if (isset($appointment) && $appointment['cons_id'] == $info['id']) {
-                        $data['appointments'] = $appointment;
+            // Fetch today's appointments for the student
+            $date = now()->format('Y-m-d');
+            $appointments = Appointments::where('etudiant_id', $user->id)->where('date', $date)->get();
+
+            // Collect etudiant data and all conseiller details
+            foreach ($conseillerData as $data) {
+                foreach ($conseillers as $info) {
+                    if ($data['cons_id'] == $info['id']) {
+                        $data['conseiller_name'] = $info['name'];
+                        $data['conseiller_profile'] = $info['profile_photo_url'];
+                        if ($appointments) {
+                            foreach ($appointments as $appointment) {
+                                if ($appointment['cons_id'] == $info['id']) {
+                                    $data['appointments'][] = $appointment;
+                                }
+                            }
+                        }
                     }
                 }
             }
+        } elseif ($user->type === 'conseiller') {
+            $details = $user->conseiller;
+
+            // Fetch today's appointments for the conseiller
+            $date = now()->format('Y-m-d');
+            $appointments = Appointments::where('cons_id', $user->id)->where('date', $date)->get();
+
+            // Fetch all étudiants
+            $etudiants = User::where('type', 'etudiant')->get();
+            $etudiantData = Etudiant::all();
+
+            // Collect conseiller data and all étudiant details
+            foreach ($etudiantData as $data) {
+                foreach ($etudiants as $info) {
+                    if ($data['etudiant_id'] == $info['id']) {
+                        $data['etudiant_name'] = $info['name'];
+                        $data['etudiant_profile'] = $info['profile_photo_url'];
+                        if ($appointments) {
+                            foreach ($appointments as $appointment) {
+                                if ($appointment['etudiant_id'] == $info['id']) {
+                                    $data['appointments'][] = $appointment;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            $conseillerData = $etudiantData; // Assign étudiant data to conseillerData for response
         }
 
         return response()->json([
             'user' => $user,
             'details' => $details,
             'conseillers' => $conseillerData,
+            'appointments' => $appointments,
         ]);
     }
-    /*
 
- $user = array(); //this will return a set of user and doctor data
-        $user = Auth::user();
-        $conseiller = User::where('type', 'conseiller')->get();
-        $details = $user->user_details;
-        $conseillerData = Doctor::all();
-        //this is the date format without leading
-        $date = now()->format('n/j/Y'); //change date format to suit the format in database
+    // public function updateProfile(Request $request)
+    // {
+    //     $user = Auth::user();
+    //     $user->update($request->only('name', 'email'));
 
-        //make this appointment filter only status is "upcoming"
-        $appointment = Appointments::where('status', 'upcoming')->where('date', $date)->first();
+    //     if ($user->type === 'etudiant') {
+    //         $user->etudiant->update($request->only('phone_number', 'gender', 'date_of_birth'));
+    //     } elseif ($user->type === 'conseiller') {
+    //         $user->conseiller->update($request->only('phone_number', 'gender', 'date_of_birth'));
+    //     }
 
-        //collect user data and all doctor details
-        foreach($conseillerData as $data){
-            //sorting doctor name and doctor details
-            foreach($conseiller as $info){
-                if($data['con_id'] == $info['id']){
-                    $data['conseiller_name'] = $info['name'];
-                    $data['conseiller_profile'] = $info['profile_photo_url'];
-                    if(isset($appointment) && $appointment['con_id'] == $info['id']){
-                        $data['appointments'] = $appointment;
-                    }
-                }
-            }
+    //     return response()->json(['message' => 'Profile updated successfully']);
+    // }
+
+    // public function updateProfilePhoto(Request $request)
+    // {
+    //     $request->validate([
+    //         'profile_photo' => 'required|image|mimes:jpg,png,jpeg,gif,svg|max:2048',
+    //     ]);
+
+    //     $user = Auth::user();
+
+    //     if ($request->hasFile('profile_photo')) {
+    //         $file = $request->file('profile_photo');
+    //         $path = $file->store('profile_photos', 'public');
+
+    //         $user->profile_photo_url = $path;
+    //         $user->save();
+    //     }
+
+    //     return response()->json(['message' => 'Profile photo updated successfully', 'profile_photo_url' => $user->profile_photo_url]);
+    // }
+
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials are incorrect'],
+            ]);
         }
 
-        $user['conseiller'] = $conseillerData;
-        $user['details'] = $details; //return user details here together with doctor list
+        $token = $user->createToken($request->email)->plainTextToken;
 
-        return $user; //return all data
-    }
-
-
-
-
-
-    */
-
-    /**
-     * Login.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function login(Request $request)
-{
-    $request->validate([
-        'email' => 'required|email',
-        'password' => 'required',
-    ]);
-
-    $user = User::where('email', $request->email)->first();
-
-    if (!$user || !Hash::check($request->password, $user->password)) {
-        throw ValidationException::withMessages([
-            'email' => ['The provided credentials are incorrect'],
+        return response()->json([
+            'token' => $token,
+            'type' => $user->type, // Assuming 'type' is a column in the 'users' table
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email
+            ]
         ]);
     }
-
-    $token = $user->createToken($request->email)->plainTextToken;
-
-    return response()->json([
-        'token' => $token,
-        'type' => $user->type, // Assuming 'type' is a column in the 'users' table
-        'user' => [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email
-        ]
-    ]);
-}
-
 
     public function logout(Request $request)
     {
@@ -137,36 +157,27 @@ class UserController extends Controller
         return response()->json(['success' => 'Logout successfully!'], 200);
     }
 
-
-
-
-    /**
-     * registar.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function register(Request $request)
     {
         $request->validate([
-            'name'=>'required | string',
+            'name' => 'required|string',
             'email' => 'required|email',
             'password' => 'required',
         ]);
-      $user=User::create([
-        'name'=>$request->name,
-        'email'=>$request->email,
-        'type'=>'etudiant',
-        'password'=>Hash::make($request->password),
 
-      ]);
-      $userInfo=Etudiant::create([
-        'etudiant_id'=>$user->id,
-        'status'=>'active',
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'type' => 'etudiant',
+            'password' => Hash::make($request->password),
+        ]);
 
-      ]);
-      return $user;
-       
+        Etudiant::create([
+            'etudiant_id' => $user->id,
+            'status' => 'active',
+        ]);
+
+        return $user;
     }
 
     public function getConseillers()
@@ -175,117 +186,63 @@ class UserController extends Controller
         return response()->json($conseillers);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
         //
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
         //
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($id)
     {
         //
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function edit($id)
     {
         //
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
         //
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
         //
     }
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-   public function  getEtudiant(){
-     //get  appointments upcoming ,etudiant 
-      // Récupérer tous les utilisateurs de type étudiant avec leurs informations d'étudiant
-      $etudiants = User::with('etudiant')->where('type', 'etudiant')->get();
-    
-      return view('etudiants.etudiant')->with(['etudiants' => $etudiants]);
-   }
-   /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function  getConseiller(){
-        //get  appointments upcoming ,etudiant 
-         // Récupérer tous les utilisateurs de type étudiant avec leurs informations d'étudiant
-         $conseillers = User::with('conseiller')->where('type', 'conseiller')->get();
-       
-         return view('conseillers.index')->with(['conseillers' => $conseillers]);
-      }
 
- /**
-     * update favorite doctor list
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
+    public function getEtudiant()
+    {
+        // Récupérer tous les utilisateurs de type étudiant avec leurs informations d'étudiant
+        $etudiants = User::with('etudiant')->where('type', 'etudiant')->get();
+
+        return view('etudiants.etudiant')->with(['etudiants' => $etudiants]);
+    }
+
+    public function getConseiller()
+    {
+        // Récupérer tous les utilisateurs de type conseiller avec leurs informations de conseiller
+        $conseillers = User::with('conseiller')->where('type', 'conseiller')->get();
+
+        return view('conseillers.index')->with(['conseillers' => $conseillers]);
+    }
+
     public function storeFavDoc(Request $request)
     {
-
-        $saveFav = Etudiant::where('etudiant_id',Auth::user()->id)->first();
-
+        $saveFav = Etudiant::where('etudiant_id', Auth::user()->id)->first();
         $conList = json_encode($request->get('favList'));
 
         //update fav list into database
-        $saveFav->fav = $conList;  //and remember update this as well
+        $saveFav->fav = $conList;
         $saveFav->save();
 
         return response()->json([
-            'success'=>'The Favorite List is updated',
+            'success' => 'The Favorite List is updated',
         ], 200);
     }
 
@@ -301,13 +258,4 @@ class UserController extends Controller
     {
         return $this->hasOne(Conseiller::class, 'cons_id');
     }
-
-
-
-       /**
-     * logout.
-     *
-     * @return \Illuminate\Http\Response
-     */
-
 }
