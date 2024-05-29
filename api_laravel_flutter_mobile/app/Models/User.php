@@ -25,22 +25,22 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
-        'type',
         'email',
         'password',
+        'type', // Ensure 'type' is fillable
     ];
+    protected $hidden = ['password', 'remember_token'];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
-    protected $hidden = [
-        'password',
-        'remember_token',
-        'two_factor_recovery_codes',
-        'two_factor_secret',
-    ];
+    public function messages()
+    {
+        return $this->hasMany(Message::class);
+    }
+
+    public function conversations()
+    {
+        return $this->belongsToMany(Conversation::class, 'participants');
+    }
+    
 
     /**
      * The attributes that should be cast.

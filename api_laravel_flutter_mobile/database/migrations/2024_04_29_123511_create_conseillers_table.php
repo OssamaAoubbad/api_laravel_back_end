@@ -14,15 +14,14 @@ return new class extends Migration
     public function up()
     {
         Schema::create('conseillers', function (Blueprint $table) {
-            $table->increments('id');
-            $table->unsignedInteger('cons_id')->unique();
+            $table->id();
+            $table->unsignedBigInteger('cons_id')->unique();
             $table->string('category')->nullable();
             $table->unsignedInteger('etudiants')->nullable();
             $table->unsignedInteger('experience')->nullable();
             $table->longText('bio_data')->nullable();
             $table->string('status')->nullable();
             $table->foreign('cons_id')->references('id')->on('users')->onDelete('cascade');
-
             $table->timestamps();
         });
     }

@@ -12,8 +12,8 @@ class ConseillerController extends Controller
 {
     public function index()
     {
-        $conseillers = User::where('type', 'conseiller')->with('conseiller')->get();
-        return view('conseillers.index', compact('conseillers'));
+        $conseillers = User::where('type', 'conseiller')->get();
+        return view('conseillers.index',compact('conseillers'));
     }
 
     public function create()
@@ -22,32 +22,32 @@ class ConseillerController extends Controller
     }
 
     public function store(Request $request)
-    {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'bio' => 'required|string',
-        ]);
+{
+    $request->validate([
+        'name' => 'required|string|max:255',
+        'email' => 'required|string|email|max:255|unique:users',
+        'password' => 'required|string|min:8|confirmed',
+    ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'type' => 'conseiller',
-        ]);
+    $user = User::create([
+        'name' => $request->name,
+        'email' => $request->email,
+        'password' => Hash::make($request->password),
+        'type' => 'conseiller',
+    ]);
 
-        Conseiller::create([
-            'cons_id' => $user->id,
-            'category' => 'Default Category',
-            'etudiants' => 0,
-            'experience' => 0,
-            'bio_data' => $request->bio,
-            'status' => 'Active',
-        ]);
+    Conseiller::create([
+        'cons_id' => $user->id,
+        'category' => 'Default Category',
+        'etudiants' => 0,
+        'experience' => 0,
+        'bio_data' => 'no bio',
+        'status' => 'Active',
+    ]);
 
-        return redirect()->route('conseillers.index')->with('success', 'Conseiller ajouté avec succès');
-    }
+    return redirect()->route('conseillers.index')->with('success', 'Conseiller ajouté avec succès');
+}
+
 
     public function edit($id)
     {

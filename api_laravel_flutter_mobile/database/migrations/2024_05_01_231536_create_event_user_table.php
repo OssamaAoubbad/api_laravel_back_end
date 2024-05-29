@@ -16,15 +16,15 @@ return new class extends Migration
         Schema::create('event_user', function (Blueprint $table) {
             $table->primary(['event_id', 'user_id']);
 
-            $table->unsignedInteger('event_id');
-            $table->unsignedInteger('user_id');
+            $table->unsignedBigInteger('event_id');
+            $table->unsignedBigInteger('user_id');
             $table->timestamps();
 
-            // Clés étrangères
+            // Foreign keys
             $table->foreign('event_id')->references('id')->on('events')->onDelete('cascade');
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
 
-            // Assure que chaque utilisateur est inscrit une seule fois à chaque événement
+            // Ensure each user is registered only once per event
             $table->unique(['event_id', 'user_id']);
         });
     }

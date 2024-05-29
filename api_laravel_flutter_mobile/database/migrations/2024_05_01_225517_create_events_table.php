@@ -14,7 +14,7 @@ return new class extends Migration
     public function up()
     {
         Schema::create('events', function (Blueprint $table) {
-            $table->increments('id');
+            $table->id();
             $table->string('title');
             $table->text('description')->nullable();
             $table->date('start_date');
@@ -22,10 +22,9 @@ return new class extends Migration
             $table->time('start_time')->nullable();
             $table->time('end_time')->nullable();
             $table->string('location')->nullable();
-            $table->string('image')->nullable(); 
-            $table->unsignedInteger('admin_id')->nullable();
+            $table->string('image')->nullable();
+            $table->unsignedBigInteger('admin_id')->nullable();
             $table->foreign('admin_id')->references('id')->on('admins')->onDelete('cascade');
-
             $table->timestamps();
         });
     }

@@ -13,6 +13,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
 
 
 class UserController extends Controller
@@ -98,23 +101,42 @@ class UserController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function login(Request $request)
-    {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+{
+    $request->validate([
+        'email' => 'required|email',
+        'password' => 'required',
+    ]);
+
+    $user = User::where('email', $request->email)->first();
+
+    if (!$user || !Hash::check($request->password, $user->password)) {
+        throw ValidationException::withMessages([
+            'email' => ['The provided credentials are incorrect'],
         ]);
-
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect'],
-            ]);
-        }
-
-        return $user->createToken($request->email)->plainTextToken;
-        
     }
+
+    $token = $user->createToken($request->email)->plainTextToken;
+
+    return response()->json([
+        'token' => $token,
+        'type' => $user->type, // Assuming 'type' is a column in the 'users' table
+        'user' => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email
+        ]
+    ]);
+}
+
+
+    public function logout(Request $request)
+    {
+        $user = $request->user();
+        $user->tokens()->where('id', $user->currentAccessToken()->id)->delete();
+
+        return response()->json(['success' => 'Logout successfully!'], 200);
+    }
+
 
 
 
@@ -145,6 +167,12 @@ class UserController extends Controller
       ]);
       return $user;
        
+    }
+
+    public function getConseillers()
+    {
+        $conseillers = User::where('type', 'conseiller')->get();
+        return response()->json($conseillers);
     }
 
     /**
@@ -281,13 +309,5 @@ class UserController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function logout(){
-        $user = Auth::user();
-        $user->currentAccessToken()->delete();
-
-        return response()->json([
-            'success'=>'Logout successfully!',
-        ], 200);
-    }
 
 }

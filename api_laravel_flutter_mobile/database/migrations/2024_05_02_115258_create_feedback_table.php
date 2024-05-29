@@ -15,10 +15,10 @@ return new class extends Migration
     {
         Schema::create('feedback', function (Blueprint $table) {
             $table->increments('id');
-            $table->unsignedInteger('etudiant_id');
-            $table->unsignedInteger('event_id')->nullable();
-            $table->unsignedInteger('appointment_id')->nullable();
-            $table->unsignedInteger('ratings')->nullable();
+            $table->unsignedBigInteger('etudiant_id');
+            $table->unsignedBigInteger('event_id')->nullable();
+            $table->unsignedBigInteger('appointment_id')->nullable();
+            $table->unsignedBigInteger('ratings')->nullable();
             $table->longText('reviews')->nullable();
             $table->string('reviewed_by');
             $table->string('status');

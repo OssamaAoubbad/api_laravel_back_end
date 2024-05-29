@@ -14,8 +14,8 @@ return new class extends Migration
     public function up()
     {
         Schema::create('etudiants', function (Blueprint $table) {
-            $table->increments('id');
-            $table->unsignedInteger('etudiant_id')->unique();
+            $table->id();
+            $table->unsignedBigInteger('etudiant_id')->unique();
             $table->longText('bio_data')->nullable();
             $table->json('fav')->nullable();
             $table->string('status')->nullable();

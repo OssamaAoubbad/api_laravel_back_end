@@ -6,9 +6,12 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\EventController;
 
 use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\ChatController;
 
 use App\Http\Controllers\AppointmentsController;
 use App\Http\Controllers\ConseillerController;
+use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\MessageController;
 
 use App\Http\Controllers\EventRegistrationController;
 
@@ -56,6 +59,7 @@ Route::middleware('auth:sanctum')->group(function() {
     Route::delete('/conseillers/{id}', [ConseillerController::class, 'destroy']);
     Route::post('/conseillers/logout', [ConseillerController::class, 'logout']);
      Route::post('/conseillers/login', [ConseillerController::class, 'login']);
+     Route::get('/conseillers', [UserController::class, 'getConseillers']);
 
 });
 
@@ -67,3 +71,16 @@ Route::middleware('auth:sanctum')->group(function() {
 
 
 });
+
+// for chat
+// routes/api.php
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/conversations', [ConversationController::class, 'index']);
+    Route::post('/conversations', [ConversationController::class, 'store']);
+    Route::delete('/conversations/{id}', [ConversationController::class, 'destroy']); // Add this line
+    Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index']);
+    Route::post('/messages', [MessageController::class, 'store']);
+});
+
+
+
