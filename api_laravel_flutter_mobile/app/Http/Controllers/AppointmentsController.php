@@ -7,6 +7,11 @@ use App\Models\Conseiller;
 use Illuminate\Http\Request;
 use App\Models\Appointments;
 use Illuminate\Support\Facades\Auth;
+use App\Events\AppointmentCreated;
+use App\Events\AppointmentUpdated;
+use App\Events\AppointmentCanceled;
+
+
 
 class AppointmentsController extends Controller
 {
@@ -63,6 +68,8 @@ class AppointmentsController extends Controller
         $appointment->time=$request->get('time');
         $appointment->status='upcoming';
         $appointment->save();
+         // Trigger the event
+         event(new AppointmentCreated($appointment));
          return response()->json(['success'=>'new Appointment has been made successfuly'],200);
 
 
@@ -101,9 +108,35 @@ class AppointmentsController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function update(Request $request, $id)
-    {
-        //
+{
+    $appointment = Appointments::findOrFail($id);
+    if ($request->has('date')) {
+        $appointment->date = $request->get('date');
     }
+
+    if ($request->has('day')) {
+        $appointment->day = $request->get('day');
+    }
+
+    if ($request->has('time')) {
+        $appointment->time = $request->get('time');
+    }
+
+    if ($request->has('status')) {
+        $appointment->status = $request->get('status');
+        event(new AppointmentCanceled($appointment));
+
+    }else{
+        event(new AppointmentUpdated($appointment));
+
+    }
+
+    $appointment->save();
+
+
+
+    return response()->json(['success' => 'Appointment updated successfully'], 200);
+}
 
     /**
      * Remove the specified resource from storage.
@@ -112,9 +145,13 @@ class AppointmentsController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function destroy($id)
-    {
-        //
-    }
+{
+    $appointment = Appointments::findOrFail($id);
+    $appointment->delete();
+
+
+    return response()->json(['success' => 'Appointment deleted successfully'], 200);
+}
     /**
      * Remove the specified resource from storage.
      *

@@ -7,6 +7,9 @@ use App\Models\Conseiller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\DB;  
+use App\Models\Calendar;// Correct use statement for DB
+
 
 class ConseillerController extends Controller
 {
@@ -30,24 +33,39 @@ class ConseillerController extends Controller
             'bio' => 'required|string',
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'type' => 'conseiller',
-        ]);
+        // Begin a transaction to ensure both user and conseiller are created successfully
+        DB::beginTransaction();
+        try {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => Hash::make($request->password),
+                'type' => 'conseiller',
+            ]);
 
-        Conseiller::create([
-            'cons_id' => $user->id,
-            'category' => 'Default Category',
-            'etudiants' => 0,
-            'experience' => 0,
-            'bio_data' => $request->bio,
-            'status' => 'Active',
-        ]);
+            $conseiller = Conseiller::create([
+                'cons_id' => $user->id,
+                'category' => 'Default Category',
+                'etudiants' => 0,
+                'experience' => 0,
+                'bio_data' => $request->bio,
+                'status' => 'Active',
+            ]);
 
-        return redirect()->route('conseillers.index')->with('success', 'Conseiller ajouté avec succès');
+
+            
+            // Use CalendarController to create default calendar
+            $calendarController = new CalendarController();
+            $calendarController->createDefaultCalendar($user->id);
+
+            DB::commit(); // Commit the transaction
+            return redirect()->route('conseillers.index')->with('success', 'Conseiller ajouté avec succès');
+        } catch (\Exception $e) {
+            DB::rollBack(); // Roll back the transaction on error
+            return redirect()->route('conseillers.index')->with('error', 'Erreur lors de l\'ajout du conseiller: ' . $e->getMessage());
+        }
     }
+
 
     public function edit($id)
     {

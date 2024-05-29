@@ -1,11 +1,15 @@
 <?php
-
 namespace App\Providers;
 
+use App\Events\AppointmentCreated;
+use App\Events\AppointmentUpdated;
+use App\Events\AppointmentCanceled;
+use App\Listeners\SendAppointmentNotification;
+use App\Listeners\SendAppointmentUpdatedNotification;
+use App\Listeners\SendAppointmentCanceledNotification;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
-use Illuminate\Support\Facades\Event;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -18,6 +22,15 @@ class EventServiceProvider extends ServiceProvider
         Registered::class => [
             SendEmailVerificationNotification::class,
         ],
+        AppointmentCreated::class => [
+            SendAppointmentNotification::class,
+        ],
+        AppointmentUpdated::class => [
+            SendAppointmentUpdatedNotification::class,
+        ],
+        AppointmentCanceled::class => [
+            SendAppointmentCanceledNotification::class,
+        ],
     ];
 
     /**
@@ -27,7 +40,7 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        //
+        parent::boot();
     }
 
     /**

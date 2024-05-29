@@ -11,10 +11,12 @@ class Conseiller extends Model
     protected $fillable=[
     'cons_id',
     'category',
-    'etudiants',
     'experience',
     'bio_data',  
       'status',
+      'phone_number',
+      'date_of_birth',
+    'gender'
 
 
     ];

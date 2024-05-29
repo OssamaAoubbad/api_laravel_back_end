@@ -17,10 +17,12 @@ return new class extends Migration
             $table->increments('id');
             $table->unsignedInteger('cons_id')->unique();
             $table->string('category')->nullable();
-            $table->unsignedInteger('etudiants')->nullable();
             $table->unsignedInteger('experience')->nullable();
             $table->longText('bio_data')->nullable();
             $table->string('status')->nullable();
+            $table->string('phone_number')->nullable(); // Adding phone_number
+            $table->date('date_of_birth')->nullable(); // Adding date_of_birth
+            $table->string('gender')->nullable(); // Adding gender
             $table->foreign('cons_id')->references('id')->on('users')->onDelete('cascade');
 
             $table->timestamps();

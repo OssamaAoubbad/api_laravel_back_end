@@ -13,7 +13,9 @@ class Etudiant extends Model
         'etudiant_id',
         'bio_data',
         'status',
-       'fav',
+       'phone_number',
+      'date_of_birth',
+    'gender'
     ];
 
 
